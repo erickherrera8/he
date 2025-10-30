@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Recordatorio de Pagos - Escuela San Pablo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Poppins', 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #4a90e2, #50c878);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #333;
+    }
+
+    .card {
+      background: #ffffff;
+      padding: 40px 45px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+      width: 420px;
+      animation: aparecer 0.6s ease-in-out;
+    }
+
+    @keyframes aparecer {
+      from {
+        transform: translateY(20px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #2b2b2b;
+      font-size: 1.6rem;
+      position: relative;
+    }
+
+    h2::after {
+      content: "";
+      width: 60px;
+      height: 3px;
+      background: #4a90e2;
+      display: block;
+      margin: 10px auto 0;
+      border-radius: 3px;
+    }
+
+    label {
+      display: block;
+      margin-top: 18px;
+      font-weight: 600;
+      color: #444;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      margin-top: 6px;
+      border: 1.5px solid #ccc;
+      border-radius: 10px;
+      transition: 0.3s;
+      font-size: 0.95rem;
+    }
+
+    input:focus {
+      border-color: #4a90e2;
+      box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.2);
+      outline: none;
+    }
+
+    .botones {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 25px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px 15px;
+      border: none;
+      border-radius: 10px;
+      background: #4a90e2;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 8px rgba(74, 144, 226, 0.3);
+    }
+
+    button:hover {
+      background-color: #357ab7;
+      transform: translateY(-2px);
+    }
+
+    button + button {
+      margin-left: 10px;
+      background-color: #50c878;
+      box-shadow: 0 4px 8px rgba(80, 200, 120, 0.3);
+    }
+
+    button + button:hover {
+      background-color: #3da966;
+    }
+
+    #respuesta {
+      margin-top: 25px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-left: 5px solid #4a90e2;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      color: #333;
+      white-space: pre-wrap;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    input:hover {
+      border-color: #50c878;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Registro de Pago de Mensualidad</h2>
+
+    <label for="cedula">Cédula (10 dígitos):</label>
+    <input id="cedula" type="text" maxlength="10" placeholder="Ingrese cédula">
+
+    <label for="cliente">Cliente:</label>
+    <input id="cliente" type="text" placeholder="Nombre del cliente">
+
+    <label for="correo">Correo:</label>
+    <input id="correo" type="email" placeholder="Correo electrónico">
+
+    <label for="mes">Mes:</label>
+    <input id="mes" type="text" placeholder="Mes a notificar">
+
+    <label for="monto">Monto:</label>
+    <input id="monto" type="number" step="0.01" placeholder="Monto a pagar">
+
+    <div class="botones">
+      <button onclick="registrar()">Registrar Pago</button>
+      <button onclick="notificar()">Enviar Notificación</button>
+    </div>
+
+    <p id="respuesta"></p>
+  </div>
+
+  <script>
+    async function registrar() {
+      const data = {
+        cedula: document.getElementById("cedula").value,
+        cliente: document.getElementById("cliente").value,
+        correo: document.getElementById("correo").value,
+        mes: document.getElementById("mes").value,
+        monto: parseFloat(document.getElementById("monto").value),
+        notificado: false
+      };
+      try {
+        const res = await fetch("http://127.0.0.1:8000/ordenes/", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(data)
+        });
+
+        if (res.ok) {
+          document.getElementById("respuesta").innerText = "Pago registrado correctamente ✅";
+        } else {
+          const error = await res.json();
+          document.getElementById("respuesta").innerText = "Error: " + error.detail;
+        }
+      } catch (err) {
+        document.getElementById("respuesta").innerText = "Error al registrar: " + err;
+      }
+    }
+
+    async function notificar() {
+      const cedula = document.getElementById("cedula").value;
+      if (!cedula) {
+        document.getElementById("respuesta").innerText = "Ingrese la cédula para notificar";
+        return;
+      }
+      try {
+        const res = await fetch(`http://127.0.0.1:8000/notificar_pago/?cedula=${cedula}`, { method: "POST" });
+
+        if (res.ok) {
+          document.getElementById("respuesta").innerText = "Notificación enviada ✅";
+          document.getElementById("cedula").value = "";
+          document.getElementById("cliente").value = "";
+          document.getElementById("correo").value = "";
+          document.getElementById("mes").value = "";
+          document.getElementById("monto").value = "";
+        } else {
+          const error = await res.json();
+          document.getElementById("respuesta").innerText = "Error: " + error.detail;
+        }
+      } catch (err) {
+        document.getElementById("respuesta").innerText = "Error al enviar notificación: " + err;
+      }
+    }
+  </script>
+</body>
+</html>
